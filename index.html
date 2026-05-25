@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Учёт рекламных затрат</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #F7F4ED;
+    --surface: #FFFFFF;
+    --ink: #161514;
+    --ink-soft: #5A5751;
+    --ink-mute: #8E8B83;
+    --line: rgba(22, 21, 20, 0.08);
+    --line-strong: rgba(22, 21, 20, 0.16);
+    --accent: #C2410C;
+    --accent-soft: #FBE9DE;
+    --positive: #1E5128;
+    --positive-soft: #E7F0E3;
+    --negative: #7A1F1F;
+    --negative-soft: #F5E5E2;
+    --chip: #EEEAE0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Manrope', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    padding: 32px 24px 80px;
+    min-height: 100vh;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+
+  .container { max-width: 1280px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 22px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .header h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 38px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .header h1 em {
+    font-style: italic;
+    font-weight: 300;
+    color: var(--accent);
+  }
+  .header .sub {
+    font-size: 13px;
+    color: var(--ink-mute);
+    margin-top: 6px;
+    letter-spacing: 0.02em;
+  }
+  .commission-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--chip);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+  }
+  .commission-tag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .toolbar-label {
+    font-size: 11px;
+    color: var(--ink-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .pill-group {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .pill {
+    background: transparent;
+    border: none;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    cursor: pointer;
+    border-radius: 7px;
+    font-family: inherit;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .pill:hover { color: var(--ink); }
+  .pill.active {
+    background: var(--ink);
+    color: #F7F4ED;
+  }
+  .rate-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .rate-edit input {
+    width: 56px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    text-align: right;
+    padding: 0;
+    font-feature-settings: 'tnum';
+  }
+  .rate-edit input:focus { outline: none; }
+
+  .export-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .export-btn:hover {
+    background: var(--ink);
+    color: #F7F4ED;
+    border-color: var(--ink);
+  }
+  .export-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .export-btn:disabled:hover {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+
+  /* Metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric .label {
+    font-size: 12px;
+    color: var(--ink-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .metric .value {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-feature-settings: 'tnum';
+  }
+  .metric .delta {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--ink-mute);
+    font-weight: 500;
+  }
+  .metric.featured { background: var(--ink); color: #F7F4ED; border-color: var(--ink); }
+  .metric.featured .label { color: rgba(247, 244, 237, 0.55); }
+  .metric.featured .delta { color: rgba(247, 244, 237, 0.55); }
+  .metric .value.positive { color: var(--positive); }
+  .metric .value.negative { color: var(--negative); }
+  .metric.featured .value.positive { color: #A7D89D; }
+  .metric.featured .value.negative { color: #E9A8A0; }
+
+  /* Testing stats strip */
+  .test-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    margin-bottom: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .test-stat {
+    padding: 16px 20px;
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .test-stat:last-child { border-right: none; }
+  .test-stat-label {
+    font-size: 11px;
+    color: var(--ink-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+  .test-stat-value {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    font-feature-settings: 'tnum';
+    line-height: 1.1;
+  }
+  .test-stat-extra {
+    font-size: 11.5px;
+    color: var(--ink-mute);
+    font-weight: 500;
+  }
+
+  /* Layout split */
+  .grid {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px;
+  }
+  .panel-title {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+  .panel-sub {
+    font-size: 12.5px;
+    color: var(--ink-mute);
+    margin-bottom: 20px;
+  }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 18px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .panel-header > div:first-child { flex: 1; min-width: 0; }
+  .panel-header .panel-title,
+  .panel-header .panel-sub { margin-bottom: 0; }
+  .panel-header .panel-sub { margin-top: 2px; }
+
+  /* Form */
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+    letter-spacing: 0.02em;
+  }
+  .field input, .field select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--ink);
+    transition: border-color 0.15s, background 0.15s;
+    font-feature-settings: 'tnum';
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--ink);
+    background: #FFF;
+  }
+  .field input::placeholder { color: var(--ink-mute); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .btn {
+    width: 100%;
+    background: var(--ink);
+    color: #F7F4ED;
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: transform 0.05s, background 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .btn:hover { background: #2A2724; }
+  .btn:active { transform: scale(0.99); }
+
+  .preview {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: var(--bg);
+    border-radius: 10px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    border: 1px dashed var(--line-strong);
+  }
+  .preview-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    font-feature-settings: 'tnum';
+  }
+  .preview-row.total {
+    border-top: 1px solid var(--line);
+    margin-top: 6px;
+    padding-top: 8px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* Chart */
+  .chart-panel { min-height: 380px; display: flex; flex-direction: column; }
+  .chart-wrap {
+    flex: 1;
+    position: relative;
+    min-height: 280px;
+    margin: 0 -4px;
+  }
+  .chart-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-mute);
+    font-size: 13px;
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; margin: 0 -8px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  thead th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0 12px 12px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  thead th.num { text-align: right; }
+  tbody td {
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--line);
+    font-feature-settings: 'tnum';
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.1s; }
+  tbody tr:hover { background: var(--bg); }
+  td.num { text-align: right; }
+  td.cabinet {
+    font-weight: 600;
+    color: var(--ink);
+    white-space: normal;
+    min-width: 140px;
+  }
+  td.date {
+    color: var(--ink-mute);
+    font-size: 12px;
+  }
+  .currency-tag {
+    display: inline-block;
+    background: var(--chip);
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+    letter-spacing: 0.05em;
+  }
+  .roi-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    font-feature-settings: 'tnum';
+  }
+  .roi-pill.positive { background: var(--positive-soft); color: var(--positive); }
+  .roi-pill.negative { background: var(--negative-soft); color: var(--negative); }
+  .roi-pill.neutral { background: var(--chip); color: var(--ink-soft); }
+
+  .del-btn {
+    background: transparent;
+    border: none;
+    color: var(--ink-mute);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+    line-height: 1;
+  }
+  .del-btn:hover { color: var(--negative); background: var(--negative-soft); }
+
+  .empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--ink-mute);
+  }
+  .empty .icon {
+    font-family: 'Fraunces', serif;
+    font-size: 48px;
+    font-style: italic;
+    color: var(--line-strong);
+    margin-bottom: 8px;
+  }
+  .empty p { font-size: 14px; }
+
+  .clear-btn {
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-soft);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .clear-btn:hover { background: var(--ink); color: #F7F4ED; border-color: var(--ink); }
+
+  .formula {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 11.5px;
+    color: var(--ink-mute);
+    line-height: 1.6;
+  }
+  .formula strong { color: var(--ink-soft); font-weight: 600; }
+  .formula code {
+    font-family: 'Manrope', monospace;
+    background: var(--bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-feature-settings: 'tnum';
+  }
+
+  @media (max-width: 1100px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .test-stats { grid-template-columns: repeat(2, 1fr); }
+    .test-stat:nth-child(2) { border-right: none; }
+    .test-stat:nth-child(1), .test-stat:nth-child(2) { border-bottom: 1px solid var(--line); }
+    .header h1 { font-size: 30px; }
+  }
+  @media (max-width: 520px) {
+    body { padding: 20px 14px 60px; }
+    .metrics { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .metric { padding: 16px; }
+    .metric .value { font-size: 24px; }
+    .panel { padding: 18px; }
+    .pill { padding: 5px 10px; font-size: 12px; }
+    .test-stat { padding: 14px; }
+    .test-stat-value { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header class="header">
+    <div>
+      <h1>Реклама. <em>Аналитика расходов</em></h1>
+      <div class="sub">Дашборд по кабинетам — расход, доход, ROI</div>
+    </div>
+    <div class="commission-tag">Комиссия на расход: 10%</div>
+  </header>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <span class="toolbar-label">Период</span>
+      <div class="pill-group" id="period-filter">
+        <button class="pill active" data-period="all">Всё</button>
+        <button class="pill" data-period="7d">7 дн</button>
+        <button class="pill" data-period="30d">30 дн</button>
+        <button class="pill" data-period="90d">90 дн</button>
+        <button class="pill" data-period="month">Месяц</button>
+      </div>
+    </div>
+    <div class="toolbar-group">
+      <span class="toolbar-label">Валюта</span>
+      <div class="pill-group" id="currency-filter">
+        <button class="pill active" data-currency="RUB">₽ RUB</button>
+        <button class="pill" data-currency="USD">$ USD</button>
+        <button class="pill" data-currency="EUR">€ EUR</button>
+      </div>
+      <div class="rate-edit" id="rate-edit" style="display:none;">
+        <span id="rate-label">1 USD =</span>
+        <input type="number" id="rate-input" min="0" step="0.01">
+        <span>₽</span>
+      </div>
+      <button class="export-btn" id="export-btn">
+        <span>↓</span> CSV
+      </button>
+    </div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="metrics">
+    <div class="metric">
+      <div class="label">Расход с комиссией</div>
+      <div class="value" id="m-spend">0</div>
+      <div class="delta" id="m-spend-base">Базовый: 0</div>
+    </div>
+    <div class="metric">
+      <div class="label">Доход</div>
+      <div class="value" id="m-income">0</div>
+      <div class="delta" id="m-count">0 кабинетов</div>
+    </div>
+    <div class="metric">
+      <div class="label">Прибыль</div>
+      <div class="value" id="m-profit">0</div>
+      <div class="delta" id="m-profit-note">—</div>
+    </div>
+    <div class="metric featured">
+      <div class="label">Общий ROI</div>
+      <div class="value" id="m-roi">0%</div>
+      <div class="delta" id="m-roi-note">Окупаемость с комиссией</div>
+    </div>
+  </div>
+
+  <!-- Testing stats -->
+  <div class="test-stats">
+    <div class="test-stat">
+      <span class="test-stat-label">Креативов</span>
+      <span class="test-stat-value" id="t-creatives">0</span>
+      <span class="test-stat-extra" id="t-creatives-cost">—</span>
+    </div>
+    <div class="test-stat">
+      <span class="test-stat-label">Приложений</span>
+      <span class="test-stat-value" id="t-apps">0</span>
+      <span class="test-stat-extra" id="t-apps-cost">—</span>
+    </div>
+    <div class="test-stat">
+      <span class="test-stat-label">Креативов / кабинет</span>
+      <span class="test-stat-value" id="t-creatives-avg">—</span>
+      <span class="test-stat-extra">в среднем по записям</span>
+    </div>
+    <div class="test-stat">
+      <span class="test-stat-label">Приложений / кабинет</span>
+      <span class="test-stat-value" id="t-apps-avg">—</span>
+      <span class="test-stat-extra">в среднем по записям</span>
+    </div>
+  </div>
+
+  <!-- Main grid -->
+  <div class="grid">
+
+    <!-- Add form -->
+    <div class="panel">
+      <div class="panel-title">Добавить кабинет</div>
+      <div class="panel-sub">Расчёты появятся ниже</div>
+
+      <form id="add-form">
+        <div class="field">
+          <label for="cabinet">Название кабинета</label>
+          <input type="text" id="cabinet" placeholder="VK Ads — Bloggers" required>
+        </div>
+        <div class="field">
+          <label for="entry-currency">Валюта записи</label>
+          <select id="entry-currency">
+            <option value="RUB">₽ Рубль (RUB)</option>
+            <option value="USD">$ Доллар (USD)</option>
+            <option value="EUR">€ Евро (EUR)</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field" style="margin-bottom:0;">
+            <label for="spend">Расход</label>
+            <input type="number" id="spend" min="0" step="0.01" placeholder="0" required>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="entry-date">Дата</label>
+            <input type="date" id="entry-date">
+          </div>
+        </div>
+        <div class="field" style="margin-top:14px;">
+          <label for="income">Доход</label>
+          <input type="number" id="income" min="0" step="0.01" placeholder="0" required>
+        </div>
+        <div class="field-row" style="margin-top:14px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="creatives">Креативов протестировано</label>
+            <input type="number" id="creatives" min="0" step="1" placeholder="0">
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="apps">Приложений</label>
+            <input type="number" id="apps" min="0" step="1" placeholder="0">
+          </div>
+        </div>
+
+        <div class="preview" id="preview" style="display:none;">
+          <div class="preview-row"><span>Расход</span><span id="p-spend">0</span></div>
+          <div class="preview-row"><span>+ комиссия 10%</span><span id="p-fee">0</span></div>
+          <div class="preview-row total"><span>Полный расход</span><span id="p-total">0</span></div>
+          <div class="preview-row"><span>Прибыль</span><span id="p-profit">0</span></div>
+          <div class="preview-row"><span>ROI</span><span id="p-roi">0%</span></div>
+        </div>
+
+        <button type="submit" class="btn">Добавить запись</button>
+      </form>
+
+      <div class="formula">
+        <strong>Как считается:</strong><br>
+        Полный расход = <code>расход × 1.10</code><br>
+        Прибыль = <code>доход − полный расход</code><br>
+        ROI = <code>прибыль ÷ полный расход × 100%</code>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="panel chart-panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Динамика по кабинетам</div>
+          <div class="panel-sub" id="chart-sub">Сравнение записей в выбранном периоде</div>
+        </div>
+        <div class="pill-group" id="metric-toggle">
+          <button class="pill active" data-metric="profit">Прибыль</button>
+          <button class="pill" data-metric="roi">ROI</button>
+          <button class="pill" data-metric="spend">Расход</button>
+          <button class="pill" data-metric="income">Доход</button>
+          <button class="pill" data-metric="creatives">Креативы</button>
+          <button class="pill" data-metric="apps">Прилож.</button>
+        </div>
+      </div>
+      <div class="chart-wrap" id="chart-wrap">
+        <canvas id="chart"></canvas>
+      </div>
+      <div class="chart-empty" id="chart-empty" style="display:none;">
+        Добавь записи, чтобы увидеть график
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Table -->
+  <div class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Кабинеты</div>
+        <div class="panel-sub" id="table-sub">Все добавленные записи</div>
+      </div>
+      <button class="clear-btn" id="clear-btn" style="display:none;">Очистить всё</button>
+    </div>
+    <div id="table-container">
+      <div class="empty"><div class="icon">∅</div><p>Загружаем данные…</p></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const STORAGE_KEY = 'ad-tracker:entries';
+  const SETTINGS_KEY = 'ad-tracker:settings';
+  const COMMISSION = 0.10;
+
+  let entries = [];
+  let settings = {
+    displayCurrency: 'RUB',
+    period: 'all',
+    chartMetric: 'profit',
+    rates: { USD: 95, EUR: 102 } // RUB per 1 unit
+  };
+  let chart = null;
+
+  // ===== Currency =====
+  const CURRENCY_SYMBOLS = { RUB: '₽', USD: '$', EUR: '€' };
+  const CURRENCY_LOCALES = { RUB: 'ru-RU', USD: 'en-US', EUR: 'de-DE' };
+
+  function toRub(amount, currency) {
+    if (currency === 'RUB') return amount;
+    return amount * (settings.rates[currency] || 1);
+  }
+  function fromRub(amountRub, currency) {
+    if (currency === 'RUB') return amountRub;
+    return amountRub / (settings.rates[currency] || 1);
+  }
+  function convert(amount, fromCur, toCur) {
+    if (fromCur === toCur) return amount;
+    return fromRub(toRub(amount, fromCur), toCur);
+  }
+
+  // ===== Formatters =====
+  function fmtMoney(amount, currency) {
+    const cur = currency || settings.displayCurrency;
+    const sym = CURRENCY_SYMBOLS[cur];
+    const rounded = Math.round(amount);
+    const formatted = new Intl.NumberFormat(CURRENCY_LOCALES[cur]).format(rounded);
+    return cur === 'RUB' ? formatted + ' ' + sym : sym + formatted;
+  }
+  function fmtMoneySigned(amount, currency) {
+    const sign = amount >= 0 ? '+' : '−';
+    return sign + fmtMoney(Math.abs(amount), currency);
+  }
+  function fmtPct(n) {
+    if (!isFinite(n)) return '—';
+    const sign = n > 0 ? '+' : '';
+    return sign + n.toFixed(1).replace('.', ',') + '%';
+  }
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    return day + '.' + month + '.' + d.getFullYear();
+  }
+  function pluralize(n, forms) {
+    const mod10 = n % 10, mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return forms[0];
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms[1];
+    return forms[2];
+  }
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  function csvEscape(val) {
+    const s = String(val);
+    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  // ===== Math =====
+  function calc(spend, income, currency) {
+    const fee = spend * COMMISSION;
+    const totalSpend = spend + fee;
+    const profit = income - totalSpend;
+    const roi = totalSpend > 0 ? (profit / totalSpend) * 100 : 0;
+    return { fee, totalSpend, profit, roi, currency };
+  }
+
+  // ===== Storage (localStorage — работает на любом хостинге) =====
+  function loadAll() {
+    try {
+      const e = localStorage.getItem(STORAGE_KEY);
+      if (e) entries = JSON.parse(e);
+    } catch (_) { entries = []; }
+    try {
+      const s = localStorage.getItem(SETTINGS_KEY);
+      if (s) {
+        const loaded = JSON.parse(s);
+        settings = { ...settings, ...loaded, rates: { ...settings.rates, ...(loaded.rates || {}) } };
+      }
+    } catch (_) {}
+    initFromSettings();
+    render();
+  }
+  function saveEntries() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+    catch (e) { console.error('Save entries failed:', e); }
+  }
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+    catch (e) { console.error('Save settings failed:', e); }
+  }
+
+  // ===== Filtering =====
+  function getFilteredEntries() {
+    if (settings.period === 'all') return entries;
+    const now = new Date();
+    let cutoff;
+    if (settings.period === '7d') cutoff = new Date(now.getTime() - 7 * 86400000);
+    else if (settings.period === '30d') cutoff = new Date(now.getTime() - 30 * 86400000);
+    else if (settings.period === '90d') cutoff = new Date(now.getTime() - 90 * 86400000);
+    else if (settings.period === 'month') cutoff = new Date(now.getFullYear(), now.getMonth(), 1);
+    return entries.filter(e => new Date(e.date || e.created) >= cutoff);
+  }
+
+  // ===== UI init =====
+  function initFromSettings() {
+    document.querySelectorAll('#period-filter .pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.period === settings.period);
+    });
+    document.querySelectorAll('#currency-filter .pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.currency === settings.displayCurrency);
+    });
+    document.querySelectorAll('#metric-toggle .pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.metric === settings.chartMetric);
+    });
+    updateRateEdit();
+    document.getElementById('entry-date').valueAsDate = new Date();
+  }
+
+  function updateRateEdit() {
+    const wrap = document.getElementById('rate-edit');
+    if (settings.displayCurrency === 'RUB') {
+      wrap.style.display = 'none';
+    } else {
+      wrap.style.display = 'inline-flex';
+      document.getElementById('rate-label').textContent = '1 ' + settings.displayCurrency + ' =';
+      document.getElementById('rate-input').value = settings.rates[settings.displayCurrency];
+    }
+  }
+
+  // ===== Render =====
+  function renderSummary() {
+    const filtered = getFilteredEntries();
+    const dc = settings.displayCurrency;
+
+    let totalBase = 0, totalIncome = 0, totalCreatives = 0, totalApps = 0;
+    filtered.forEach(e => {
+      totalBase += convert(e.spend, e.currency || 'RUB', dc);
+      totalIncome += convert(e.income, e.currency || 'RUB', dc);
+      totalCreatives += (e.creatives || 0);
+      totalApps += (e.apps || 0);
+    });
+    const totalSpend = totalBase * (1 + COMMISSION);
+    const profit = totalIncome - totalSpend;
+    const roi = totalSpend > 0 ? (profit / totalSpend) * 100 : 0;
+
+    document.getElementById('m-spend').textContent = fmtMoney(totalSpend);
+    document.getElementById('m-spend-base').textContent = 'Базовый: ' + fmtMoney(totalBase);
+    document.getElementById('m-income').textContent = fmtMoney(totalIncome);
+    document.getElementById('m-count').textContent = filtered.length + ' ' + pluralize(filtered.length, ['кабинет', 'кабинета', 'кабинетов']);
+
+    const profitEl = document.getElementById('m-profit');
+    profitEl.textContent = filtered.length === 0 ? '—' : fmtMoneySigned(profit);
+    profitEl.className = 'value ' + (profit > 0 ? 'positive' : profit < 0 ? 'negative' : '');
+    document.getElementById('m-profit-note').textContent = filtered.length === 0 ? '—' : (profit >= 0 ? 'В плюсе' : 'В минусе');
+
+    const roiEl = document.getElementById('m-roi');
+    roiEl.textContent = filtered.length === 0 ? '—' : fmtPct(roi);
+    roiEl.className = 'value ' + (roi > 0 ? 'positive' : roi < 0 ? 'negative' : '');
+
+    // Testing stats
+    document.getElementById('t-creatives').textContent = new Intl.NumberFormat('ru-RU').format(totalCreatives);
+    document.getElementById('t-apps').textContent = new Intl.NumberFormat('ru-RU').format(totalApps);
+    document.getElementById('t-creatives-cost').textContent = totalCreatives > 0
+      ? fmtMoney(totalSpend / totalCreatives) + ' за креатив'
+      : '—';
+    document.getElementById('t-apps-cost').textContent = totalApps > 0
+      ? fmtMoney(totalSpend / totalApps) + ' за приложение'
+      : '—';
+    document.getElementById('t-creatives-avg').textContent = filtered.length > 0
+      ? (totalCreatives / filtered.length).toFixed(1).replace('.', ',')
+      : '—';
+    document.getElementById('t-apps-avg').textContent = filtered.length > 0
+      ? (totalApps / filtered.length).toFixed(1).replace('.', ',')
+      : '—';
+  }
+
+  function renderTable() {
+    const filtered = getFilteredEntries();
+    const container = document.getElementById('table-container');
+    const clearBtn = document.getElementById('clear-btn');
+    const tableSub = document.getElementById('table-sub');
+
+    if (entries.length === 0) {
+      container.innerHTML = `<div class="empty"><div class="icon">∅</div><p>Пока пусто — добавь первый кабинет слева</p></div>`;
+      clearBtn.style.display = 'none';
+      tableSub.textContent = 'Все добавленные записи';
+      return;
+    }
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="empty"><div class="icon">∅</div><p>Нет записей в выбранном периоде</p></div>`;
+      clearBtn.style.display = 'block';
+      tableSub.textContent = '0 ' + pluralize(0, ['запись', 'записи', 'записей']) + ' в периоде';
+      return;
+    }
+
+    clearBtn.style.display = 'block';
+    tableSub.textContent = filtered.length + ' ' + pluralize(filtered.length, ['запись', 'записи', 'записей']) + ' · валюта: ' + settings.displayCurrency;
+
+    const dc = settings.displayCurrency;
+    const rows = filtered.map((e) => {
+      const origCur = e.currency || 'RUB';
+      const spendDisp = convert(e.spend, origCur, dc);
+      const incomeDisp = convert(e.income, origCur, dc);
+      const c = calc(spendDisp, incomeDisp, dc);
+      const roiClass = c.roi > 0 ? 'positive' : c.roi < 0 ? 'negative' : 'neutral';
+      const profitSign = c.profit >= 0 ? '+' : '−';
+      const curTag = origCur !== dc ? `<span class="currency-tag">${origCur}</span>` : '';
+      const creatives = e.creatives || 0;
+      const apps = e.apps || 0;
+      const creativesDisp = creatives > 0 ? creatives : '<span style="color:var(--ink-mute)">—</span>';
+      const appsDisp = apps > 0 ? apps : '<span style="color:var(--ink-mute)">—</span>';
+      return `
+        <tr>
+          <td class="cabinet">${escapeHtml(e.cabinet)}${curTag}</td>
+          <td class="date">${fmtDate(e.date || e.created)}</td>
+          <td class="num">${fmtMoney(c.totalSpend)}</td>
+          <td class="num">${fmtMoney(incomeDisp)}</td>
+          <td class="num" style="color: ${c.profit >= 0 ? 'var(--positive)' : 'var(--negative)'}; font-weight: 600;">
+            ${profitSign}${fmtMoney(Math.abs(c.profit)).replace(' ' + CURRENCY_SYMBOLS[dc], '').replace(CURRENCY_SYMBOLS[dc], '')} ${CURRENCY_SYMBOLS[dc]}
+          </td>
+          <td class="num"><span class="roi-pill ${roiClass}">${fmtPct(c.roi)}</span></td>
+          <td class="num">${creativesDisp}</td>
+          <td class="num">${appsDisp}</td>
+          <td class="num"><button class="del-btn" data-id="${e.id}" title="Удалить">✕</button></td>
+        </tr>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Кабинет</th>
+            <th>Дата</th>
+            <th class="num">Расход (с комис.)</th>
+            <th class="num">Доход</th>
+            <th class="num">Прибыль</th>
+            <th class="num">ROI</th>
+            <th class="num">Креатив.</th>
+            <th class="num">Прилож.</th>
+            <th></th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+
+    container.querySelectorAll('.del-btn').forEach(btn => {
+      btn.addEventListener('click', () => deleteEntry(parseInt(btn.dataset.id)));
+    });
+  }
+
+  function renderChart() {
+    const filtered = getFilteredEntries();
+    const wrap = document.getElementById('chart-wrap');
+    const empty = document.getElementById('chart-empty');
+
+    if (filtered.length === 0) {
+      wrap.style.display = 'none';
+      empty.style.display = 'flex';
+      if (chart) { chart.destroy(); chart = null; }
+      return;
+    }
+    wrap.style.display = 'block';
+    empty.style.display = 'none';
+
+    // Sort chronologically (oldest first for time progression)
+    const sorted = [...filtered].sort((a, b) => new Date(a.date || a.created) - new Date(b.date || b.created));
+    const dc = settings.displayCurrency;
+    const metric = settings.chartMetric;
+
+    const labels = sorted.map(e => e.cabinet.length > 18 ? e.cabinet.slice(0, 16) + '…' : e.cabinet);
+    const values = sorted.map(e => {
+      const origCur = e.currency || 'RUB';
+      const spendDisp = convert(e.spend, origCur, dc);
+      const incomeDisp = convert(e.income, origCur, dc);
+      const c = calc(spendDisp, incomeDisp, dc);
+      if (metric === 'profit') return Math.round(c.profit);
+      if (metric === 'roi') return Math.round(c.roi * 10) / 10;
+      if (metric === 'spend') return Math.round(c.totalSpend);
+      if (metric === 'income') return Math.round(incomeDisp);
+      if (metric === 'creatives') return e.creatives || 0;
+      if (metric === 'apps') return e.apps || 0;
+    });
+    const dates = sorted.map(e => fmtDate(e.date || e.created));
+
+    const colors = values.map(v => {
+      if (metric === 'profit' || metric === 'roi') {
+        return v >= 0 ? '#1E5128' : '#7A1F1F';
+      }
+      return '#C2410C';
+    });
+    const bgColors = values.map(v => {
+      if (metric === 'profit' || metric === 'roi') {
+        return v >= 0 ? 'rgba(30, 81, 40, 0.85)' : 'rgba(122, 31, 31, 0.85)';
+      }
+      return 'rgba(194, 65, 12, 0.85)';
+    });
+
+    const metricLabels = {
+      profit: 'Прибыль',
+      roi: 'ROI',
+      spend: 'Расход (с комиссией)',
+      income: 'Доход',
+      creatives: 'Креативов',
+      apps: 'Приложений'
+    };
+    const isPercent = metric === 'roi';
+    const isCount = metric === 'creatives' || metric === 'apps';
+    const symbol = CURRENCY_SYMBOLS[dc];
+
+    if (chart) chart.destroy();
+    const ctx = document.getElementById('chart').getContext('2d');
+    chart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: metricLabels[metric],
+          data: values,
+          backgroundColor: bgColors,
+          borderColor: colors,
+          borderWidth: 0,
+          borderRadius: 6,
+          barThickness: 'flex',
+          maxBarThickness: 48
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#161514',
+            titleColor: '#F7F4ED',
+            bodyColor: '#F7F4ED',
+            padding: 12,
+            cornerRadius: 8,
+            titleFont: { family: 'Manrope', weight: '600', size: 12 },
+            bodyFont: { family: 'Manrope', size: 13 },
+            displayColors: false,
+            callbacks: {
+              title: (items) => sorted[items[0].dataIndex].cabinet,
+              label: (item) => {
+                const v = item.parsed.y;
+                const dateStr = dates[item.dataIndex];
+                let valStr;
+                if (isPercent) valStr = fmtPct(v);
+                else if (isCount) valStr = new Intl.NumberFormat('ru-RU').format(v) + ' шт';
+                else valStr = fmtMoney(v);
+                return [dateStr, metricLabels[metric] + ': ' + valStr];
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: {
+              color: '#8E8B83',
+              font: { family: 'Manrope', size: 11 },
+              maxRotation: 45,
+              minRotation: 0
+            },
+            border: { color: 'rgba(22,21,20,0.08)' }
+          },
+          y: {
+            grid: { color: 'rgba(22,21,20,0.06)', drawBorder: false },
+            ticks: {
+              color: '#8E8B83',
+              font: { family: 'Manrope', size: 11 },
+              callback: (v) => {
+                if (isPercent) return v + '%';
+                if (isCount) return v + ' шт';
+                return Math.abs(v) >= 1000 ? (v / 1000).toFixed(0) + 'k ' + symbol : v + ' ' + symbol;
+              }
+            },
+            border: { display: false }
+          }
+        }
+      }
+    });
+  }
+
+  function render() {
+    renderSummary();
+    renderTable();
+    renderChart();
+  }
+
+  // ===== Form preview =====
+  const spendInput = document.getElementById('spend');
+  const incomeInput = document.getElementById('income');
+  const entryCurSelect = document.getElementById('entry-currency');
+  const preview = document.getElementById('preview');
+
+  function updatePreview() {
+    const spend = parseFloat(spendInput.value) || 0;
+    const income = parseFloat(incomeInput.value) || 0;
+    const cur = entryCurSelect.value;
+
+    if (spend === 0 && income === 0) {
+      preview.style.display = 'none';
+      return;
+    }
+    preview.style.display = 'block';
+
+    const c = calc(spend, income, cur);
+    document.getElementById('p-spend').textContent = fmtMoney(spend, cur);
+    document.getElementById('p-fee').textContent = fmtMoney(c.fee, cur);
+    document.getElementById('p-total').textContent = fmtMoney(c.totalSpend, cur);
+
+    const pProfit = document.getElementById('p-profit');
+    pProfit.textContent = (c.profit >= 0 ? '+' : '−') + fmtMoney(Math.abs(c.profit), cur);
+    pProfit.style.color = c.profit >= 0 ? 'var(--positive)' : 'var(--negative)';
+
+    const pRoi = document.getElementById('p-roi');
+    pRoi.textContent = fmtPct(c.roi);
+    pRoi.style.color = c.roi >= 0 ? 'var(--positive)' : 'var(--negative)';
+    pRoi.style.fontWeight = '600';
+  }
+
+  spendInput.addEventListener('input', updatePreview);
+  incomeInput.addEventListener('input', updatePreview);
+  entryCurSelect.addEventListener('change', updatePreview);
+
+  // ===== Submit =====
+  document.getElementById('add-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cabinet = document.getElementById('cabinet').value.trim();
+    const spend = parseFloat(spendInput.value);
+    const income = parseFloat(incomeInput.value);
+    const currency = entryCurSelect.value;
+    const dateVal = document.getElementById('entry-date').value;
+    const creatives = parseInt(document.getElementById('creatives').value) || 0;
+    const apps = parseInt(document.getElementById('apps').value) || 0;
+
+    if (!cabinet || isNaN(spend) || isNaN(income)) return;
+
+    const dateISO = dateVal ? new Date(dateVal + 'T12:00:00').toISOString() : new Date().toISOString();
+
+    entries.unshift({
+      id: Date.now(),
+      cabinet,
+      spend,
+      income,
+      currency,
+      creatives,
+      apps,
+      date: dateISO,
+      created: new Date().toISOString()
+    });
+
+    await saveEntries();
+    render();
+
+    e.target.reset();
+    document.getElementById('entry-date').valueAsDate = new Date();
+    preview.style.display = 'none';
+    document.getElementById('cabinet').focus();
+  });
+
+  // ===== Delete =====
+  async function deleteEntry(id) {
+    entries = entries.filter(e => e.id !== id);
+    await saveEntries();
+    render();
+  }
+
+  document.getElementById('clear-btn').addEventListener('click', async () => {
+    if (entries.length === 0) return;
+    if (confirm('Удалить все записи? Это действие нельзя отменить.')) {
+      entries = [];
+      await saveEntries();
+      render();
+    }
+  });
+
+  // ===== Period filter =====
+  document.getElementById('period-filter').addEventListener('click', async (e) => {
+    if (!e.target.matches('.pill')) return;
+    settings.period = e.target.dataset.period;
+    document.querySelectorAll('#period-filter .pill').forEach(p =>
+      p.classList.toggle('active', p === e.target));
+    await saveSettings();
+    render();
+  });
+
+  // ===== Currency filter =====
+  document.getElementById('currency-filter').addEventListener('click', async (e) => {
+    if (!e.target.matches('.pill')) return;
+    settings.displayCurrency = e.target.dataset.currency;
+    document.querySelectorAll('#currency-filter .pill').forEach(p =>
+      p.classList.toggle('active', p === e.target));
+    updateRateEdit();
+    await saveSettings();
+    render();
+  });
+
+  // ===== Rate input =====
+  document.getElementById('rate-input').addEventListener('input', async (e) => {
+    const v = parseFloat(e.target.value);
+    if (v > 0) {
+      settings.rates[settings.displayCurrency] = v;
+      await saveSettings();
+      render();
+    }
+  });
+
+  // ===== Chart metric toggle =====
+  document.getElementById('metric-toggle').addEventListener('click', async (e) => {
+    if (!e.target.matches('.pill')) return;
+    settings.chartMetric = e.target.dataset.metric;
+    document.querySelectorAll('#metric-toggle .pill').forEach(p =>
+      p.classList.toggle('active', p === e.target));
+    await saveSettings();
+    renderChart();
+  });
+
+  // ===== CSV Export =====
+  document.getElementById('export-btn').addEventListener('click', () => {
+    const filtered = getFilteredEntries();
+    if (filtered.length === 0) {
+      alert('Нет данных для экспорта');
+      return;
+    }
+    const dc = settings.displayCurrency;
+    const header = [
+      'Кабинет', 'Дата', 'Валюта',
+      'Расход (ориг.)', 'Доход (ориг.)',
+      'Расход с комиссией (' + dc + ')',
+      'Доход (' + dc + ')',
+      'Прибыль (' + dc + ')',
+      'ROI %',
+      'Креативов', 'Приложений',
+      'Стоимость креатива (' + dc + ')',
+      'Стоимость приложения (' + dc + ')'
+    ];
+    const rows = filtered.map(e => {
+      const origCur = e.currency || 'RUB';
+      const spendDisp = convert(e.spend, origCur, dc);
+      const incomeDisp = convert(e.income, origCur, dc);
+      const c = calc(spendDisp, incomeDisp, dc);
+      const creatives = e.creatives || 0;
+      const apps = e.apps || 0;
+      const costPerCreative = creatives > 0 ? (c.totalSpend / creatives).toFixed(2) : '';
+      const costPerApp = apps > 0 ? (c.totalSpend / apps).toFixed(2) : '';
+      return [
+        e.cabinet,
+        fmtDate(e.date || e.created),
+        origCur,
+        e.spend.toFixed(2),
+        e.income.toFixed(2),
+        c.totalSpend.toFixed(2),
+        incomeDisp.toFixed(2),
+        c.profit.toFixed(2),
+        c.roi.toFixed(2),
+        creatives,
+        apps,
+        costPerCreative,
+        costPerApp
+      ];
+    });
+
+    const csv = '\uFEFF' + [header, ...rows].map(r => r.map(csvEscape).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.download = `ad-tracker-${stamp}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  // Init
+  loadAll();
+</script>
+
+</body>
+</html>
